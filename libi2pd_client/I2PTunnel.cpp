@@ -645,15 +645,13 @@ namespace client
 				<< " " << GetSocket ()->local_endpoint ().address () << std::endl;
 		}
 
-		m_InPacket.clear ();
-		m_InPacket.write ((const char *)buf, len);
+		m_InPacket.append ((const char *)buf, len);
 
-		while (!m_InPacket.eof () && !m_InPacket.fail ())
+		size_t nextLine = 0, eol;
+		while ((eol = m_InPacket.find ('\n', nextLine)) != std::string::npos)
 		{
-			std::string line;
-			std::getline (m_InPacket, line);
-			if (line.length () == 0 && m_InPacket.eof ())
-				m_InPacket.str ("");
+			std::string line = m_InPacket.substr (nextLine, eol - nextLine);
+			nextLine = eol + 1;
 			auto pos = line.find ("USER");
 			if (!pos) // start of line
 			{
@@ -671,6 +669,12 @@ namespace client
 			}
 			else
 				m_OutPacket << line << '\n';
+		}
+		m_InPacket.erase (0, nextLine); // the rest of an incomplete line comes in a later packet
+		if (m_InPacket.length () > I2P_TUNNEL_IRC_MAX_LINE_LENGTH)
+		{
+			m_OutPacket << m_InPacket << '\n'; // too long for a line anyway, let the server cut it
+			m_InPacket.clear ();
 		}
 		I2PTunnelConnection::Write ((const uint8_t *)m_OutPacket.view ().data (), m_OutPacket.view ().size ());
 	}

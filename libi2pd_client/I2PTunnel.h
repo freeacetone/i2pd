@@ -40,6 +40,7 @@ namespace client
 	constexpr std::string_view X_I2P_DEST_B32 { "X-I2P-DestB32" }; // .b32.i2p address
 	constexpr int I2P_TUNNEL_HTTP_MAX_HEADER_SIZE = 8192;
 	constexpr int I2P_TUNNEL_MAX_NUM_HTTP_HEADERS = 100;
+	constexpr size_t I2P_TUNNEL_IRC_MAX_LINE_LENGTH = 512; // RFC 1459 2.3, the CRLF included
 
 	class I2PTunnelConnection: public I2PServiceHandler, public std::enable_shared_from_this<I2PTunnelConnection>
 	{
@@ -146,7 +147,8 @@ namespace client
 		private:
 
 			std::shared_ptr<const i2p::data::IdentityEx> m_From;
-			std::stringstream m_OutPacket, m_InPacket;
+			std::stringstream m_OutPacket;
+			std::string m_InPacket; // incomplete line from the previous packet
 			bool m_NeedsWebIrc;
 			std::string m_WebircPass;
 	};
